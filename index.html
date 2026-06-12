@@ -1,207 +1,578 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wind EPA Rating Calculator</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f9f9f9; }
-        h1 { color: #333; }
-        form { display: grid; gap: 10px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        label { display: flex; justify-content: space-between; align-items: center; }
-        input, select { padding: 8px; border: 1px solid #ddd; border-radius: 4px; flex: 1; max-width: 150px; }
-        button { padding: 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
-        button:hover { background: #0056b3; }
-        #results { margin-top: 20px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        table { border-collapse: collapse; width: 100%; margin-bottom: 10px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background: #f1f1f1; }
-        .gauge { height: 20px; border: 1px solid #ccc; border-radius: 10px; overflow: hidden; margin: 10px 0; }
-        .green { background: linear-gradient(to right, green 0%, green 100%); }
-        .yellow { background: linear-gradient(to right, yellow 0%, yellow 100%); }
-        .red { background: linear-gradient(to right, red 0%, red 100%); }
-        .disclaimer { font-size: 0.9em; color: #666; margin-top: 20px; padding: 10px; background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px; }
-        #exportBtn { margin-top: 10px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wind EPA Rating Check — ASCE 7-22 | Oasis Engineering</title>
+<meta name="description" content="Free preliminary wind EPA check for light poles, fixtures, and solar attachments per ASCE 7-22. Compares manufacturer EPA ratings against site design wind speed and exposure.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5e63'/%3E%3Cpath d='M6 12h13a3 3 0 1 0-3-3M6 17h17a3 3 0 1 1-3 3M6 22h10a2.5 2.5 0 1 1-2.5 2.5' stroke='%23fff' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..750&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --ink:#182320;
+  --ink-soft:#46544f;
+  --paper:#edf1ef;
+  --panel:#ffffff;
+  --line:#c8d1cd;
+  --line-soft:#e2e8e5;
+  --brand:#0b5e63;
+  --brand-deep:#073e42;
+  --pass:#177245;       --pass-bg:#e3f2e9;
+  --warn:#8a5d00;       --warn-bg:#f7ecd2;
+  --fail:#b3261e;       --fail-bg:#f9e5e3;
+  --display:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important;animation:none!important}}
+body{
+  font-family:var(--display);
+  font-variation-settings:"wdth" 95;
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.5;
+  padding:22px 18px 48px;
+}
+.sheet{max-width:1060px;margin:0 auto}
+
+/* ---------- Title block (drafting-sheet header) ---------- */
+.titleblock{
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  border:1.5px solid var(--ink);
+  background:var(--panel);
+  font-family:var(--mono);
+}
+.titleblock>div{padding:12px 16px;border-right:1px solid var(--ink)}
+.titleblock>div:last-child{border-right:none}
+.tb-brand{display:flex;align-items:center;gap:10px;background:var(--brand);color:#fff}
+.tb-brand svg{flex:none}
+.tb-brand .org{font-size:11px;letter-spacing:.14em;font-weight:600}
+.tb-brand .org span{display:block;font-weight:400;letter-spacing:.06em;opacity:.85;font-size:10px}
+.tb-title h1{
+  font-family:var(--display);font-variation-settings:"wdth" 86;
+  font-weight:720;font-size:clamp(17px,2.6vw,23px);letter-spacing:.04em;text-transform:uppercase;line-height:1.15;
+}
+.tb-title p{font-size:11px;color:var(--ink-soft);margin-top:2px}
+.tb-meta{font-size:10.5px;color:var(--ink-soft);min-width:148px}
+.tb-meta b{color:var(--ink);font-weight:600}
+.tb-meta div+div{margin-top:3px}
+
+/* ---------- Layout ---------- */
+.grid{display:grid;grid-template-columns:minmax(330px,5fr) minmax(330px,6fr);gap:20px;margin-top:20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.card-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  padding:13px 18px;border-bottom:1px solid var(--line);
+}
+.card-head h2{
+  font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brand-deep);
+}
+.card-head .hint{font-size:11px;color:var(--ink-soft);font-family:var(--mono)}
+.card-body{padding:6px 18px 18px}
+
+/* ---------- Worksheet inputs ---------- */
+fieldset{border:none;padding:12px 0 4px}
+fieldset+fieldset{border-top:1px dashed var(--line)}
+legend{
+  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.18em;
+  color:var(--ink-soft);text-transform:uppercase;padding:12px 0 6px;
+}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:5px 0}
+.row label{font-size:13.5px;flex:1}
+.row label small{display:block;font-size:11px;color:var(--ink-soft)}
+.field{display:flex;align-items:center;flex:none}
+input[type=number],select{
+  font-family:var(--mono);font-size:13.5px;color:var(--ink);
+  width:108px;padding:7px 9px;border:1px solid var(--line);border-radius:4px 0 0 4px;
+  background:#fcfdfd;text-align:right;
+}
+select{width:138px;border-radius:4px;text-align:left}
+.unit{
+  font-family:var(--mono);font-size:11px;color:var(--ink-soft);
+  border:1px solid var(--line);border-left:none;border-radius:0 4px 4px 0;
+  padding:7px 8px;background:var(--line-soft);min-width:38px;text-align:center;
+}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px;border-color:var(--brand)}
+input.bad{border-color:var(--fail);background:var(--fail-bg)}
+input::placeholder{color:#9aa8a3}
+details.adv{margin-top:10px;border-top:1px dashed var(--line)}
+details.adv summary{
+  cursor:pointer;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--brand);padding:12px 0 6px;list-style:none;
+}
+details.adv summary::before{content:"+ "}
+details.adv[open] summary::before{content:"\2212 "}
+.adv-note{font-size:11.5px;color:var(--ink-soft);padding:2px 0 8px}
+
+/* ---------- Results ---------- */
+.results-card{position:sticky;top:18px}
+.placeholder{padding:34px 18px;text-align:center;color:var(--ink-soft);font-size:13.5px}
+.banner{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line)}
+.banner .dot{width:13px;height:13px;border-radius:50%;flex:none}
+.banner h3{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.banner p{font-size:12px;color:var(--ink-soft)}
+.banner.pass{background:var(--pass-bg)} .banner.pass .dot{background:var(--pass)} .banner.pass h3{color:var(--pass)}
+.banner.warn{background:var(--warn-bg)} .banner.warn .dot{background:var(--warn)} .banner.warn h3{color:var(--warn)}
+.banner.fail{background:var(--fail-bg)} .banner.fail .dot{background:var(--fail)} .banner.fail h3{color:var(--fail)}
+.keystats{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line)}
+.keystats>div{padding:14px 16px;border-right:1px solid var(--line-soft)}
+.keystats>div:last-child{border-right:none}
+.keystats .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.keystats .v{font-family:var(--mono);font-size:24px;font-weight:600;line-height:1.25;margin-top:2px}
+.keystats .v small{font-size:12px;font-weight:400;color:var(--ink-soft)}
+.gauge-wrap{padding:16px 18px 6px}
+.gauge-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-soft);text-transform:uppercase;margin-bottom:4px}
+.recommend{padding:12px 18px 16px;font-size:13.5px}
+.warnings{margin:0 18px 14px;border:1px solid var(--warn);border-radius:5px;background:var(--warn-bg);font-size:12.5px}
+.warnings li{margin:7px 10px 7px 26px;color:#5e4200}
+details.breakdown{border-top:1px solid var(--line)}
+details.breakdown summary{
+  cursor:pointer;padding:12px 18px;font-family:var(--mono);font-size:10.5px;font-weight:600;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--brand);list-style:none;
+}
+details.breakdown summary::before{content:"+ "}
+details.breakdown[open] summary::before{content:"\2212 "}
+.bd-table{width:calc(100% - 36px);margin:0 18px 16px;border-collapse:collapse;font-size:12px}
+.bd-table th,.bd-table td{padding:6px 8px;border-bottom:1px solid var(--line-soft);text-align:left}
+.bd-table th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+.bd-table td:last-child,.bd-table th:last-child{text-align:right;font-family:var(--mono)}
+.bd-table tr.section td{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-deep);font-weight:600;padding-top:12px;border-bottom:1px solid var(--line)}
+.actions{display:flex;gap:10px;padding:0 18px 18px}
+button{
+  font-family:var(--display);font-variation-settings:"wdth" 95;font-weight:600;font-size:13px;
+  padding:10px 18px;border-radius:5px;cursor:pointer;border:1px solid var(--brand);
+}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-deep)}
+.btn-ghost{background:transparent;color:var(--brand)}
+.btn-ghost:hover{background:#0b5e630e}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- Method & footer ---------- */
+.method{margin-top:20px;padding:18px;font-size:13px;color:var(--ink-soft)}
+.method h2{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brand-deep);margin-bottom:8px}
+.method p+p{margin-top:8px}
+.method code{font-family:var(--mono);font-size:12px;background:var(--line-soft);padding:1px 5px;border-radius:3px;color:var(--ink)}
+.disclaimer{
+  margin-top:20px;padding:14px 18px;border:1px solid var(--warn);background:var(--warn-bg);
+  border-radius:6px;font-size:12.5px;color:#5e4200;
+}
+footer{margin-top:26px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+footer a{color:var(--brand)}
+
+@media (max-width:840px){
+  body{padding:14px 12px 40px}
+  .grid{grid-template-columns:1fr}
+  .results-card{position:static}
+  .titleblock{grid-template-columns:1fr}
+  .titleblock>div{border-right:none;border-bottom:1px solid var(--ink)}
+  .titleblock>div:last-child{border-bottom:none}
+  .keystats{grid-template-columns:1fr}
+  .keystats>div{border-right:none;border-bottom:1px solid var(--line-soft)}
+}
+</style>
 </head>
 <body>
-    <h1>Wind EPA Rating Calculator</h1>
-    <p>Preliminary tool for light poles/fixtures per ASCE 7-22. Enter data and click Calculate.</p>
-    
-    <form id="calcForm">
-        <label>Pole Height (ft): 
-            <select id="poleHeight" title="Select pole height; affects capacity centroid.">
-                <option value="10">10</option>
-                <option value="15">15</option>
-                <option value="20">20</option>
-                <option value="25" selected>25</option>
-                <option value="30">30</option>
-                <option value="35">35</option>
-                <option value="40">40</option>
-            </select>
-        </label>
-        <label>Pole Type/Model: 
-            <select id="poleType" title="Informational; not used in calcs (ref. manufacturer for material-specific limits).">
-                <option>Fiberglass</option>
-                <option>Aluminum</option>
-                <option>Steel</option>
-                <option>Other</option>
-            </select>
-        </label>
-        <label>EPA Rating Capacity (ft²): 
-            <input type="number" id="epaRated" step="0.01" min="0" title="Max EPA from manufacturer specs." required>
-        </label>
-        <label>Rated Wind Speed (mph): 
-            <input type="number" id="vRated" step="1" min="0" title="Wind speed for manufacturer EPA rating." required>
-        </label>
-        <label>Attachment EPA (ft²): 
-            <input type="number" id="epaAttach" step="0.01" min="0" title="Effective Projected Area of fixture/solar panel/etc." required>
-        </label>
-        <label>Mounting Height (ft): 
-            <input type="number" id="hAttach" step="0.1" min="0" title="Height to attachment centroid (default: pole top)." value="">
-        </label>
-        <label>Design Wind Speed (mph): 
-            <select id="vDesign" title="Basic wind speed per ASCE 7-22 maps (Risk Cat. II).">
-                <option value="120">120</option>
-                <option value="140">140</option>
-                <option value="150" selected>150</option>
-                <option value="170">170</option>
-            </select>
-        </label>
-        <label>Exposure Category: 
-            <select id="exposure" title="Per ASCE 7-22 Sec. 26.7: B=urban, C=open, D=coastal/flat.">
-                <option value="B">B</option>
-                <option value="C" selected>C</option>
-                <option value="D">D</option>
-            </select>
-        </label>
-        <button type="button" onclick="calculate()">Calculate</button>
-    </form>
-    
-    <div id="results"></div>
-    <button id="exportBtn" onclick="exportPDF()" style="display:none;">Export to PDF</button>
-    
-    <p class="disclaimer">
-        <strong>Disclaimer:</strong> This calculator is for preliminary analysis only. Final design should follow ASCE 7-22, local building codes (e.g., IBC 2024), and manufacturer specifications, and be reviewed by a licensed professional engineer. Not for stamped submittals.
-    </p>
-    
-    <div id="printArea" style="display:none;">
-        <h2>Wind EPA Rating Calculation Results</h2>
-        <p>Date: September 16, 2025</p>
+<div class="sheet">
+
+  <header class="titleblock" aria-label="Title block">
+    <div class="tb-brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="rgba(255,255,255,.12)"/><path d="M6 12h13a3 3 0 1 0-3-3M6 17h17a3 3 0 1 1-3 3M6 22h10a2.5 2.5 0 1 1-2.5 2.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <div class="org">OASIS ENGINEERING<span>windcalculations.com</span></div>
     </div>
+    <div class="tb-title">
+      <h1>Wind EPA Rating Check</h1>
+      <p>Pole &amp; attachment effective projected area — preliminary screening</p>
+    </div>
+    <div class="tb-meta">
+      <div><b>STD</b> ASCE 7-22 §26.10</div>
+      <div><b>REV</b> 2.0</div>
+      <div><b>DATE</b> <span id="todayStamp"></span></div>
+    </div>
+  </header>
 
-    <script>
-        // ASCE 7-22 Table 26.10-1 Kz values (interpolated for 35 ft)
-        function getKz(height, exposure) {
-            const table = {
-                B: {15: 0.57, 20: 0.62, 25: 0.66, 30: 0.70, 35: 0.72, 40: 0.74},
-                C: {15: 0.85, 20: 0.90, 25: 0.94, 30: 0.98, 35: 1.01, 40: 1.04},
-                D: {15: 1.03, 20: 1.08, 25: 1.12, 30: 1.16, 35: 1.19, 40: 1.22}
-            };
-            height = Math.max(height, 15); // Min per table
-            const keys = Object.keys(table[exposure]).map(Number).sort((a, b) => a - b);
-            for (let i = 0; i < keys.length - 1; i++) {
-                if (height <= keys[i + 1]) {
-                    const low = keys[i], high = keys[i + 1];
-                    const valLow = table[exposure][low], valHigh = table[exposure][high];
-                    return valLow + (valHigh - valLow) * (height - low) / (high - low);
-                }
-            }
-            return table[exposure][40]; // Max height
-        }
+  <div class="grid">
 
-        function calculate() {
-            const poleH = parseFloat(document.getElementById('poleHeight').value);
-            const epaRated = parseFloat(document.getElementById('epaRated').value);
-            const vRated = parseFloat(document.getElementById('vRated').value);
-            let hAttach = parseFloat(document.getElementById('hAttach').value);
-            if (isNaN(hAttach) || hAttach === 0) hAttach = poleH; // Default to pole top
-            const epaAttach = parseFloat(document.getElementById('epaAttach').value);
-            const vDesign = parseFloat(document.getElementById('vDesign').value);
-            const exposure = document.getElementById('exposure').value;
+    <!-- ================= INPUTS ================= -->
+    <section class="card" aria-label="Inputs">
+      <div class="card-head"><h2>Input Worksheet</h2><span class="hint">updates live</span></div>
+      <div class="card-body">
+        <form id="calcForm" autocomplete="off" onsubmit="return false">
 
-            if (isNaN(epaRated) || isNaN(vRated) || isNaN(epaAttach) || isNaN(vDesign)) {
-                alert('Please fill all required fields (marked with *).');
-                return;
-            }
+          <fieldset>
+            <legend>Pole</legend>
+            <div class="row">
+              <label for="poleHeight">Pole height<small>Grade to tip</small></label>
+              <span class="field"><input type="number" id="poleHeight" min="8" max="60" step="0.5" value="25" inputmode="decimal"><span class="unit">ft</span></span>
+            </div>
+            <div class="row">
+              <label for="poleType">Pole material<small>Recorded on report; see manufacturer limits</small></label>
+              <span class="field"><select id="poleType">
+                <option>Fiberglass</option><option>Aluminum</option><option selected>Steel</option>
+                <option>Concrete</option><option>Wood</option><option>Other</option>
+              </select></span>
+            </div>
+            <div class="row">
+              <label for="epaRated">Rated EPA capacity<small>From manufacturer chart</small></label>
+              <span class="field"><input type="number" id="epaRated" min="0.01" step="0.1" placeholder="e.g. 7.0" inputmode="decimal" required><span class="unit">ft&sup2;</span></span>
+            </div>
+            <div class="row">
+              <label for="vRated">Rated wind speed<small>Speed the EPA chart is published at</small></label>
+              <span class="field"><input type="number" id="vRated" min="60" max="250" step="1" placeholder="e.g. 110" inputmode="numeric" required><span class="unit">mph</span></span>
+            </div>
+          </fieldset>
 
-            // Step 1: q_rated (basic, no Kz/G per manufacturer convention)
-            const qRated = 0.00256 * Math.pow(vRated, 2);
-            // Step 2: q_design per ASCE 7-22
-            const kz = getKz(hAttach, exposure);
-            const G = 0.85;
-            const qDesign = 0.00256 * Math.pow(vDesign, 2) * kz * G;
-            // Moments (h = poleH for capacity centroid assumption)
-            const h = poleH;
-            const mCapacity = epaRated * qRated * h;
-            const mDemand = epaAttach * qDesign * hAttach;
-            const sf = mCapacity / mDemand;
-            const allowableEPA = mCapacity / (qDesign * hAttach);
+          <fieldset>
+            <legend>Attachment</legend>
+            <div class="row">
+              <label for="epaAttach">Attachment EPA<small>Fixture, panel, camera, banner&hellip;</small></label>
+              <span class="field"><input type="number" id="epaAttach" min="0.01" step="0.1" placeholder="e.g. 4.5" inputmode="decimal" required><span class="unit">ft&sup2;</span></span>
+            </div>
+            <div class="row">
+              <label for="hAttach">Mounting height<small>To attachment centroid; defaults to pole top</small></label>
+              <span class="field"><input type="number" id="hAttach" min="1" step="0.5" inputmode="decimal"><span class="unit">ft</span></span>
+            </div>
+          </fieldset>
 
-            // Color/status
-            let colorClass = 'red', status = 'Fail';
-            let gaugeWidth = Math.min((sf / 1.5) * 100, 100);
-            if (sf >= 1.5) { colorClass = 'green'; status = 'Safe'; }
-            else if (sf >= 1.0) { colorClass = 'yellow'; status = 'Monitor'; }
-            gaugeWidth = sf < 1 ? (sf * 100) : gaugeWidth; // Scale below 1
+          <fieldset>
+            <legend>Site wind &mdash; ASCE 7-22</legend>
+            <div class="row">
+              <label for="vDesign">Design wind speed V<small>Basic 3-sec gust per hazard maps</small></label>
+              <span class="field"><input type="number" id="vDesign" min="85" max="250" step="1" value="150" list="vList" inputmode="numeric"><span class="unit">mph</span></span>
+              <datalist id="vList"><option value="115"><option value="120"><option value="130"><option value="140"><option value="150"><option value="160"><option value="170"><option value="180"></datalist>
+            </div>
+            <div class="row">
+              <label for="exposure">Exposure category<small>§26.7 &mdash; verify upwind terrain</small></label>
+              <span class="field"><select id="exposure">
+                <option value="B">B &mdash; urban/suburban</option>
+                <option value="C" selected>C &mdash; open terrain</option>
+                <option value="D">D &mdash; coastal/flat</option>
+              </select></span>
+            </div>
+          </fieldset>
 
-            // Output table
-            let html = `
-                <table>
-                    <tr><th>Pole Height</th><th>Design Wind Speed</th><th>Exposure</th></tr>
-                    <tr><td>${poleH} ft</td><td>${vDesign} mph</td><td>${exposure}</td></tr>
-                </table>
-                <table>
-                    <tr><th>Manufacturer EPA Capacity</th><th>Allowable Attachment EPA (equiv.)</th><th>Safety Factor</th></tr>
-                    <tr><td>${epaRated.toFixed(2)} ft² @ ${vRated} mph</td><td>${allowableEPA.toFixed(2)} ft² @ ${vDesign} mph</td><td>${sf.toFixed(2)}</td></tr>
-                </table>
-                <div class="gauge ${colorClass}" style="width: ${gaugeWidth}%;"></div>
-                <p><strong>${status}</strong> (SF = ${sf.toFixed(2)})</p>
-            `;
+          <details class="adv" id="advBox">
+            <summary>Advanced</summary>
+            <p class="adv-note">Optional refinements. Leave at defaults for the standard check.</p>
+            <div class="row">
+              <label for="kzt">Topographic factor K<sub>zt</sub><small>§26.8 &mdash; hills, ridges, escarpments</small></label>
+              <span class="field"><input type="number" id="kzt" min="1" max="3" step="0.01" value="1.00" inputmode="decimal"><span class="unit">&ndash;</span></span>
+            </div>
+            <div class="row">
+              <label for="epaShaft">Pole shaft EPA<small>Projected area &times; C<sub>d</sub> of bare pole. Captures self&#8209;load growth when V exceeds the rated speed.</small></label>
+              <span class="field"><input type="number" id="epaShaft" min="0" step="0.1" placeholder="optional" inputmode="decimal"><span class="unit">ft&sup2;</span></span>
+            </div>
+          </details>
 
-            let rec = '';
-            if (sf >= 1.5) rec = 'Attachment appears acceptable under selected wind speed.';
-            else if (sf >= 1.0) rec = 'Attachment is marginally acceptable; monitor for optimizations (e.g., lower mount).';
-            else rec = 'Attachment demand exceeds pole capacity; consider smaller attachment, lower mounting, or stronger pole.';
-            html += `<p><strong>Recommendation:</strong> ${rec}</p>`;
+        </form>
+      </div>
+    </section>
 
-            document.getElementById('results').innerHTML = html;
-            document.getElementById('exportBtn').style.display = 'block';
+    <!-- ================= RESULTS ================= -->
+    <section class="card results-card" aria-label="Results">
+      <div class="card-head"><h2>Results</h2><span class="hint" id="resultStamp"></span></div>
 
-            // Prep print area with inputs
-            const inputsStr = `Pole Height: ${poleH} ft | Pole Type: ${document.getElementById('poleType').value} | EPA Rated: ${epaRated.toFixed(2)} ft² @ ${vRated} mph | Attachment EPA: ${epaAttach.toFixed(2)} ft² | Mounting Height: ${hAttach} ft | Design Wind: ${vDesign} mph | Exposure: ${exposure}`;
-            document.getElementById('printArea').innerHTML = `
-                <h2>Wind EPA Rating Calculation Results</h2>
-                <p><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
-                <p><strong>Inputs:</strong> ${inputsStr}</p>
-                ${html}
-                <p>Calculated per ASCE 7-22 simplified method. Verify with licensed PE.</p>
-            `;
-        }
+      <div id="placeholder" class="placeholder">
+        Enter the pole&rsquo;s rated EPA, rated wind speed, and the attachment EPA to run the check.
+      </div>
 
-        function exportPDF() {
-            const printArea = document.getElementById('printArea');
-            html2canvas(printArea, { scale: 1 }).then((canvas) => {
-                const imgData = canvas.toDataURL('image/png');
-                const pdf = new window.jspdf.jsPDF();
-                const pdfWidth = pdf.internal.pageSize.getWidth();
-                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-                pdf.save('Wind_EPA_Calculator_Results.pdf');
-            }).catch((err) => {
-                alert('PDF export failed; try printing the page instead.');
-                console.error(err);
-            });
-        }
+      <div id="output" style="display:none" aria-live="polite">
+        <div class="banner" id="banner"><span class="dot"></span><div><h3 id="statusTitle"></h3><p id="statusSub"></p></div></div>
 
-        // Set defaults on load
-        window.onload = function() {
-            document.getElementById('poleHeight').value = 25;
-            document.getElementById('hAttach').value = 25; // Sync initial
-            // User fills EPA fields
-        };
-    </script>
+        <div class="keystats">
+          <div><div class="k">Allowable EPA @ V</div><div class="v" id="epaAllow"></div></div>
+          <div><div class="k">Safety factor</div><div class="v" id="sfVal"></div></div>
+          <div><div class="k">Utilization (DCR)</div><div class="v" id="dcrVal"></div></div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-label"><span>Fail &lt; 1.0</span><span>Marginal</span><span>Pass &ge; 1.5</span></div>
+          <svg id="gauge" width="100%" height="44" viewBox="0 0 300 44" preserveAspectRatio="none" role="img" aria-label="Safety factor gauge">
+            <rect x="0" y="18" width="100" height="14" fill="var(--fail)" opacity="0.82"/>
+            <rect x="100" y="18" width="50" height="14" fill="var(--warn)" opacity="0.82"/>
+            <rect x="150" y="18" width="150" height="14" fill="var(--pass)" opacity="0.82"/>
+            <g stroke="var(--ink)" stroke-width="1">
+              <line x1="100" y1="14" x2="100" y2="36"/><line x1="150" y1="14" x2="150" y2="36"/>
+            </g>
+            <g font-family="IBM Plex Mono,monospace" font-size="9" fill="var(--ink-soft)">
+              <text x="0" y="43">0</text><text x="96" y="43">1.0</text><text x="146" y="43">1.5</text><text x="284" y="43">3.0+</text>
+            </g>
+            <polygon id="needle" points="0,4 -6,-6 6,-6" transform="translate(150,14)" fill="var(--ink)"/>
+          </svg>
+        </div>
+
+        <p class="recommend" id="recommend"></p>
+        <ul class="warnings" id="warnings" style="display:none"></ul>
+
+        <details class="breakdown">
+          <summary>Calculation breakdown</summary>
+          <table class="bd-table" id="bdTable"></table>
+        </details>
+
+        <div class="actions">
+          <button class="btn-primary" id="pdfBtn" type="button">Export PDF report</button>
+          <button class="btn-ghost" type="button" onclick="window.print()">Print</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= METHOD ================= -->
+  <section class="card method" aria-label="Method">
+    <h2>Method &amp; assumptions</h2>
+    <p>Manufacturer EPA ratings are taken at their published basis: attachment at the pole top in open terrain (Exposure&nbsp;C). Rated capacity and site demand are converted to base-moment terms with the <em>same</em> pressure formulation, so the comparison stays apples-to-apples:</p>
+    <p><code>K<sub>z</sub> = 2.41 (z / z<sub>g</sub>)<sup>2/&alpha;</sup></code> per ASCE 7-22 Table 26.11-1 (z &ge; 15 ft), <code>q<sub>z</sub> = 0.00256 K<sub>z</sub> K<sub>zt</sub> V&sup2;</code> per &sect;26.10.2, gust factor <code>G = 0.85</code> (rigid). The directionality factor K<sub>d</sub> and ground-elevation factor K<sub>e</sub> apply identically to both sides and cancel. With Exposure&nbsp;C and a top-mounted attachment this reduces to the industry-standard scaling <code>EPA<sub>allow</sub> = EPA<sub>rated</sub> &times; (V<sub>rated</sub> / V<sub>design</sub>)&sup2;</code>.</p>
+    <p>When the design speed exceeds the rated speed, the wind load on the bare shaft also grows and consumes capacity beyond simple EPA scaling. Enter the shaft EPA under Advanced to account for it (shaft load resultant approximated at 0.6&times;pole height). Fixture weight is assumed within the manufacturer&rsquo;s limits; poles taller than &asymp;50 ft or unusually slender may be dynamically flexible (G &gt; 0.85) and need a full analysis.</p>
+  </section>
+
+  <p class="disclaimer"><strong>Disclaimer:</strong> Preliminary screening only &mdash; not a structural design and not for permit submittal. Final design must comply with ASCE 7-22, the governing building code (IBC/FBC), AASHTO LTS where applicable, and manufacturer specifications, and must be sealed by a licensed Professional Engineer. Exposure-B reduction relative to the manufacturer&rsquo;s open-terrain rating basis is subject to acceptance by the authority having jurisdiction.</p>
+
+  <footer>Wind EPA Rating Check v2.0 &middot; <a href="https://windcalculations.com">Oasis Engineering</a> &middot; info@oasisengineering.com</footer>
+</div>
+
+<script>
+"use strict";
+/* ============ ASCE 7-22 constants ============ */
+const TERRAIN = { B:{a:7.5, zg:3280}, C:{a:9.8, zg:2460}, D:{a:11.5, zg:1935} }; // Table 26.11-1
+const G = 0.85;            // gust effect factor, rigid (§26.11)
+const RATING_EXPOSURE = "C"; // manufacturer rating basis
+const VERSION = "2.0";
+
+function kz(z, exp){       // §26.10.1: Kz = 2.41(z/zg)^(2/α), z floored at 15 ft
+  const t = TERRAIN[exp];
+  return 2.41 * Math.pow(Math.max(z,15)/t.zg, 2/t.a);
+}
+const qz = (Kz, Kzt, V) => 0.00256 * Kz * Kzt * V * V; // §26.10.2 (Kd excluded — cancels)
+
+/* ============ Core check ============ */
+function compute(s){
+  const zShaft = 0.6 * s.poleH;                 // approx. resultant height of shaft wind load
+  // Capacity — manufacturer basis: Exposure C, attachment at pole top, flat terrain
+  const kzCap   = kz(s.poleH, RATING_EXPOSURE);
+  const pCap    = qz(kzCap, 1, s.vRated) * G;                    // psf on rated EPA
+  const mRated  = pCap * s.epaRated * s.poleH;                   // lb·ft
+  const kzShC   = kz(zShaft, RATING_EXPOSURE);
+  const mShaftR = qz(kzShC, 1, s.vRated) * G * s.epaShaft * zShaft;
+  const mStrength = mRated + mShaftR;
+  // Demand — site conditions
+  const kzDem   = kz(s.hAttach, s.exposure);
+  const pDem    = qz(kzDem, s.kzt, s.vDesign) * G;
+  const mDemand = pDem * s.epaAttach * s.hAttach;
+  const kzShD   = kz(zShaft, s.exposure);
+  const mShaftD = qz(kzShD, s.kzt, s.vDesign) * G * s.epaShaft * zShaft;
+  const mAvail  = mStrength - mShaftD;
+  // Results
+  const sf  = mAvail / mDemand;
+  const epaAllow = Math.max(mAvail, 0) / (pDem * s.hAttach);
+  return { zShaft, kzCap, pCap, mRated, mShaftR, mStrength,
+           kzDem, pDem, mDemand, kzShD, mShaftD, mAvail,
+           sf, dcr: 1/sf, epaAllow };
+}
+
+/* ============ Input handling ============ */
+const $ = id => document.getElementById(id);
+const inputs = ["poleHeight","epaRated","vRated","epaAttach","hAttach","vDesign","kzt","epaShaft"];
+let hAttachDirty = false;
+let lastState = null, lastResult = null;
+
+function readState(){
+  const num = (id, fallback=NaN) => { const v = parseFloat($(id).value); return isNaN(v)?fallback:v; };
+  const poleH = num("poleHeight");
+  let hAttach = num("hAttach");
+  if (isNaN(hAttach)) hAttach = poleH;
+  return {
+    poleH, hAttach,
+    poleType: $("poleType").value,
+    epaRated: num("epaRated"), vRated: num("vRated"),
+    epaAttach: num("epaAttach"),
+    vDesign: num("vDesign"), exposure: $("exposure").value,
+    kzt: num("kzt",1) || 1, epaShaft: Math.max(num("epaShaft",0)||0, 0)
+  };
+}
+function validate(s){
+  const bad = [];
+  if (!(s.poleH > 0)) bad.push("poleHeight");
+  if (!(s.epaRated > 0)) bad.push("epaRated");
+  if (!(s.vRated >= 60)) bad.push("vRated");
+  if (!(s.epaAttach > 0)) bad.push("epaAttach");
+  if (!(s.vDesign >= 60)) bad.push("vDesign");
+  if (!(s.hAttach > 0)) bad.push("hAttach");
+  inputs.forEach(id => $(id).classList.toggle("bad", bad.includes(id) && $(id).value !== ""));
+  return bad.length === 0;
+}
+
+/* ============ Rendering ============ */
+const fmt = (n,d=2) => n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function statusOf(r){
+  if (r.mAvail <= 0) return { cls:"fail", title:"Fail", sub:"Shaft self-load exceeds rated capacity at the design speed",
+    rec:"The pole's own wind load at the design speed consumes its full rated capacity — no allowance remains for any attachment. A stronger pole or lower design demand is required." };
+  if (r.sf >= 1.5) return { cls:"pass", title:"Pass", sub:"Adequate margin for preliminary screening",
+    rec:"Attachment demand is within the pole's rated capacity with margin. Confirm fixture weight and connection hardware against manufacturer limits before finalizing." };
+  if (r.sf >= 1.0) return { cls:"warn", title:"Marginal", sub:"Capacity exceeds demand, but margin is thin",
+    rec:"The check passes on a consistent basis (SF ≥ 1.0) but with limited reserve. Consider a lower mounting height, smaller attachment, or have the configuration verified before relying on it." };
+  return { cls:"fail", title:"Fail", sub:"Demand exceeds rated capacity",
+    rec:"Attachment demand exceeds the pole's rated capacity at the design wind speed. Reduce attachment EPA, lower the mounting height, or specify a higher-rated pole." };
+}
+
+function collectWarnings(s, r){
+  const w = [];
+  if (s.hAttach > s.poleH) w.push("Mounting height exceeds the pole height — verify input (bracket arms excepted).");
+  if (s.vDesign > s.vRated && s.epaShaft === 0)
+    w.push("Design speed exceeds the rated speed and no shaft EPA was entered. Growth in the pole's self wind load is not captured, so this result is an upper bound — enter the shaft EPA under Advanced for a refined check.");
+  if (s.exposure === "B")
+    w.push("Exposure B credit is taken relative to the manufacturer's open-terrain rating basis. Confirm the AHJ accepts site-exposure reduction, and that Exposure B terrain extends the required upwind distance.");
+  if (s.hAttach < 15) w.push("Mounting height below 15 ft — K\u200Bz floored at the 15 ft code minimum.");
+  if (s.kzt > 1) w.push(`Topographic factor K\u200Bzt = ${fmt(s.kzt,2)} applied to site demand only.`);
+  return w;
+}
+
+function render(){
+  const s = readState();
+  if (!validate(s)) { $("output").style.display="none"; $("placeholder").style.display="block"; return; }
+  const r = compute(s);
+  lastState = s; lastResult = r;
+  $("placeholder").style.display="none"; $("output").style.display="block";
+
+  const st = statusOf(r);
+  const banner = $("banner");
+  banner.className = "banner " + st.cls;
+  $("statusTitle").textContent = st.title;
+  $("statusSub").textContent = st.sub;
+  $("recommend").textContent = st.rec;
+
+  $("epaAllow").innerHTML = fmt(r.epaAllow) + ' <small>ft&sup2; @ ' + s.vDesign + ' mph</small>';
+  $("sfVal").textContent = r.mAvail <= 0 ? "0.00" : fmt(r.sf);
+  $("dcrVal").innerHTML  = (r.mAvail <= 0 ? "&gt;999" : fmt(r.dcr*100,0)) + ' <small>%</small>';
+
+  const sfClamped = Math.max(0, Math.min(r.mAvail<=0?0:r.sf, 3));
+  $("needle").setAttribute("transform", `translate(${(sfClamped/3)*300},14)`);
+
+  const warns = collectWarnings(s,r);
+  const wEl = $("warnings");
+  wEl.style.display = warns.length ? "block" : "none";
+  wEl.innerHTML = warns.map(t=>`<li>${t}</li>`).join("");
+
+  const shaftRows = s.epaShaft > 0 ? `
+    <tr><td>Shaft EPA &times; resultant @ ${fmt(r.zShaft,1)} ft</td><td>${fmt(s.epaShaft)} ft&sup2;</td></tr>
+    <tr><td>Shaft moment @ rated speed</td><td>${fmt(r.mShaftR,0)} lb&middot;ft</td></tr>
+    <tr><td>Shaft moment @ design speed</td><td>${fmt(r.mShaftD,0)} lb&middot;ft</td></tr>` : "";
+  $("bdTable").innerHTML = `
+    <tr class="section"><td colspan="2">Capacity — rating basis (Exp ${RATING_EXPOSURE}, top mount)</td></tr>
+    <tr><td>K<sub>z</sub> @ pole top ${fmt(s.poleH,1)} ft</td><td>${fmt(r.kzCap,3)}</td></tr>
+    <tr><td>Pressure on rated EPA (q&middot;G)</td><td>${fmt(r.pCap)} psf</td></tr>
+    <tr><td>Rated moment (EPA &times; p &times; h)</td><td>${fmt(r.mRated,0)} lb&middot;ft</td></tr>
+    ${shaftRows}
+    <tr><td><b>Capacity available for attachment</b></td><td><b>${fmt(r.mAvail,0)} lb&middot;ft</b></td></tr>
+    <tr class="section"><td colspan="2">Demand — site (Exp ${s.exposure}${s.kzt>1?", K<sub>zt</sub>="+fmt(s.kzt,2):""})</td></tr>
+    <tr><td>K<sub>z</sub> @ mount ${fmt(s.hAttach,1)} ft</td><td>${fmt(r.kzDem,3)}</td></tr>
+    <tr><td>Pressure on attachment (q&middot;G)</td><td>${fmt(r.pDem)} psf</td></tr>
+    <tr><td><b>Demand moment (EPA &times; p &times; h)</b></td><td><b>${fmt(r.mDemand,0)} lb&middot;ft</b></td></tr>
+    <tr class="section"><td colspan="2">Check</td></tr>
+    <tr><td>Safety factor (capacity / demand)</td><td>${fmt(r.sf)}</td></tr>
+    <tr><td>Allowable attachment EPA @ ${s.vDesign} mph</td><td>${fmt(r.epaAllow)} ft&sup2;</td></tr>`;
+
+  $("resultStamp").textContent = "calc " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+}
+
+/* ============ Mounting-height auto sync ============ */
+$("hAttach").addEventListener("input", () => { hAttachDirty = $("hAttach").value !== ""; });
+$("poleHeight").addEventListener("input", () => {
+  if (!hAttachDirty) $("hAttach").value = $("poleHeight").value;
+});
+inputs.concat(["poleType","exposure"]).forEach(id => $(id).addEventListener("input", render));
+
+/* ============ PDF export (vector, jsPDF + AutoTable) ============ */
+$("pdfBtn").addEventListener("click", () => {
+  if (!lastState || !lastResult){ alert("Complete the required inputs first."); return; }
+  const s = lastState, r = lastResult, st = statusOf(r);
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:"pt", format:"letter" });
+  const W = doc.internal.pageSize.getWidth(), M = 48;
+  const today = new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+
+  // Title block
+  doc.setFillColor(11,94,99).rect(0,0,W,64,"F");
+  doc.setTextColor(255).setFont("helvetica","bold").setFontSize(15);
+  doc.text("WIND EPA RATING CHECK", M, 28);
+  doc.setFont("helvetica","normal").setFontSize(9);
+  doc.text("Oasis Engineering  ·  windcalculations.com  ·  ASCE 7-22 §26.10  ·  Rev " + VERSION, M, 44);
+  doc.setTextColor(255).text(today, W - M, 28, {align:"right"});
+  doc.text("Preliminary screening", W - M, 44, {align:"right"});
+
+  // Status
+  const col = st.cls==="pass" ? [23,114,69] : st.cls==="warn" ? [138,93,0] : [179,38,30];
+  doc.setTextColor(...col).setFont("helvetica","bold").setFontSize(13);
+  doc.text(`RESULT: ${st.title.toUpperCase()}  —  SF = ${r.mAvail<=0?"0.00":fmt(r.sf)}   ·   Allowable EPA = ${fmt(r.epaAllow)} ft² @ ${s.vDesign} mph`, M, 92);
+  doc.setTextColor(60).setFont("helvetica","normal").setFontSize(9.5);
+  doc.text(doc.splitTextToSize(st.rec, W - 2*M), M, 108);
+
+  const tStyle = { fontSize:9, cellPadding:4, lineColor:[200,209,205], lineWidth:0.5 };
+  const hStyle = { fillColor:[7,62,66], textColor:255, fontStyle:"bold", fontSize:8.5 };
+
+  doc.autoTable({
+    startY: 132, margin:{left:M,right:M}, styles:tStyle, headStyles:hStyle,
+    head: [["Input","Value","Input","Value"]],
+    body: [
+      ["Pole height", fmt(s.poleH,1)+" ft", "Attachment EPA", fmt(s.epaAttach)+" ft²"],
+      ["Pole material", s.poleType, "Mounting height", fmt(s.hAttach,1)+" ft"],
+      ["Rated EPA capacity", fmt(s.epaRated)+" ft² @ "+s.vRated+" mph", "Design wind speed", s.vDesign+" mph"],
+      ["Shaft EPA (optional)", s.epaShaft>0?fmt(s.epaShaft)+" ft²":"—", "Exposure / Kzt", s.exposure+" / "+fmt(s.kzt,2)]
+    ]
+  });
+
+  const body = [
+    [{content:"Capacity — manufacturer rating basis (Exposure C, top mount)",colSpan:2,styles:{fontStyle:"bold",fillColor:[237,241,239]}}],
+    ["Kz @ pole top "+fmt(s.poleH,1)+" ft", fmt(r.kzCap,3)],
+    ["Pressure on rated EPA (q·G)", fmt(r.pCap)+" psf"],
+    ["Rated moment", fmt(r.mRated,0)+" lb·ft"]
+  ];
+  if (s.epaShaft>0) body.push(
+    ["Shaft moment @ rated / design speed", fmt(r.mShaftR,0)+" / "+fmt(r.mShaftD,0)+" lb·ft"]);
+  body.push(
+    [{content:"Capacity available for attachment",styles:{fontStyle:"bold"}},{content:fmt(r.mAvail,0)+" lb·ft",styles:{fontStyle:"bold"}}],
+    [{content:"Demand — site conditions (Exposure "+s.exposure+")",colSpan:2,styles:{fontStyle:"bold",fillColor:[237,241,239]}}],
+    ["Kz @ mounting height "+fmt(s.hAttach,1)+" ft", fmt(r.kzDem,3)],
+    ["Pressure on attachment (q·G)", fmt(r.pDem)+" psf"],
+    [{content:"Demand moment",styles:{fontStyle:"bold"}},{content:fmt(r.mDemand,0)+" lb·ft",styles:{fontStyle:"bold"}}],
+    [{content:"Safety factor / DCR",styles:{fontStyle:"bold"}},{content:fmt(r.sf)+"  /  "+fmt(r.dcr*100,0)+"%",styles:{fontStyle:"bold"}}],
+    ["Allowable attachment EPA @ "+s.vDesign+" mph", fmt(r.epaAllow)+" ft²"]
+  );
+  doc.autoTable({ startY: doc.lastAutoTable.finalY + 14, margin:{left:M,right:M},
+    styles:tStyle, headStyles:hStyle, head:[["Calculation breakdown","Value"]], body });
+
+  let y = doc.lastAutoTable.finalY + 16;
+  doc.setFontSize(8.5).setTextColor(60);
+  const warns = collectWarnings(s,r);
+  if (warns.length){
+    doc.setFont("helvetica","bold").text("Notes:", M, y); y += 11;
+    doc.setFont("helvetica","normal");
+    warns.forEach(t => { const L = doc.splitTextToSize("•  "+t, W-2*M); doc.text(L, M, y); y += L.length*10 + 3; });
+    y += 4;
+  }
+  const method = "Method: Kz = 2.41(z/zg)^(2/α) per ASCE 7-22 Table 26.11-1 (z ≥ 15 ft); qz = 0.00256·Kz·Kzt·V² per §26.10.2; G = 0.85 (rigid). "
+    + "Manufacturer rating basis taken as Exposure C with attachment at pole top; capacity and demand compared in base-moment terms on a consistent formulation. Kd and Ke apply equally to both sides and cancel. "
+    + "Fixture weight assumed within manufacturer limits.";
+  const dscl = "DISCLAIMER: Preliminary screening only — not a structural design and not for permit submittal. Final design must comply with ASCE 7-22, the governing building code, AASHTO LTS where applicable, and manufacturer specifications, and must be sealed by a licensed Professional Engineer.";
+  doc.text(doc.splitTextToSize(method, W-2*M), M, y); y += doc.splitTextToSize(method, W-2*M).length*10 + 8;
+  doc.setFont("helvetica","bold");
+  doc.text(doc.splitTextToSize(dscl, W-2*M), M, y);
+  doc.setFont("helvetica","normal").setTextColor(120).setFontSize(8);
+  doc.text("Wind EPA Rating Check v"+VERSION+"  ·  Oasis Engineering  ·  info@oasisengineering.com", M, doc.internal.pageSize.getHeight()-30);
+
+  doc.save("Wind_EPA_Check_"+new Date().toISOString().slice(0,10)+".pdf");
+});
+
+/* ============ Init ============ */
+$("todayStamp").textContent = new Date().toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"});
+$("hAttach").value = $("poleHeight").value;
+render();
+</script>
 </body>
 </html>
