@@ -192,7 +192,7 @@ footer a{color:var(--brand)}
     </div>
     <div class="tb-meta">
       <div><b>STD</b> ASCE 7-22 §26.10</div>
-      <div><b>REV</b> 2.0</div>
+      <div><b>REV</b> 2.1</div>
       <div><b>DATE</b> <span id="todayStamp"></span></div>
     </div>
   </header>
@@ -223,27 +223,83 @@ footer a{color:var(--brand)}
               <span class="field"><input type="number" id="epaRated" min="0.01" step="0.1" placeholder="e.g. 7.0" inputmode="decimal" required><span class="unit">ft&sup2;</span></span>
             </div>
             <div class="row">
-              <label for="vRated">Rated wind speed<small>Speed the EPA chart is published at</small></label>
+              <label for="vRated">Rated wind speed<small>Speed the EPA chart is published at, on the same basis as V below</small></label>
               <span class="field"><input type="number" id="vRated" min="60" max="250" step="1" placeholder="e.g. 110" inputmode="numeric" required><span class="unit">mph</span></span>
             </div>
           </fieldset>
 
           <fieldset>
-            <legend>Attachment</legend>
+            <legend>Attachments &mdash; every item on the pole</legend>
+            <!-- R14-3: the check is the SUM of all rows. R14-5: each row states whether its area is EPA or raw. -->
+            <p class="adv-note">The check covers the sum of all rows. Include existing luminaires, arms, cameras, banners and panels, not only the new item.</p>
             <div class="row">
-              <label for="epaAttach">Attachment EPA<small>Fixture, panel, camera, banner&hellip;</small></label>
+              <label for="epaAttach">Attachment 1 area<small>Fixture, panel, camera, banner&hellip;</small></label>
               <span class="field"><input type="number" id="epaAttach" min="0.01" step="0.1" placeholder="e.g. 4.5" inputmode="decimal" required><span class="unit">ft&sup2;</span></span>
+            </div>
+            <div class="row">
+              <label for="areaBasis">Area entered as<small>EPA already includes the drag coefficient; raw area does not</small></label>
+              <span class="field"><select id="areaBasis">
+                <option value="epa" selected>EPA (A &times; Cd)</option>
+                <option value="raw">Raw projected area</option>
+              </select></span>
+            </div>
+            <div class="row" id="cfRow" style="display:none">
+              <label for="cfAttach">Force coefficient C<sub>f</sub><small>Required for raw area. Take it from the governing standard for the shape.</small></label>
+              <span class="field"><input type="number" id="cfAttach" min="0.01" step="0.01" placeholder="required" inputmode="decimal"><span class="unit">&ndash;</span></span>
             </div>
             <div class="row">
               <label for="hAttach">Mounting height<small>To attachment centroid; defaults to pole top</small></label>
               <span class="field"><input type="number" id="hAttach" min="1" step="0.5" inputmode="decimal"><span class="unit">ft</span></span>
             </div>
+
+            <details class="adv" id="moreBox">
+              <summary>Additional attachments</summary>
+              <p class="adv-note">Optional rows 2 and 3. A row counts once its area is filled in. For more than three items, add the EPA of items that share a height.</p>
+              <div class="row">
+                <label for="epaAttach2">Attachment 2 area</label>
+                <span class="field"><input type="number" id="epaAttach2" min="0.01" step="0.1" placeholder="none" inputmode="decimal"><span class="unit">ft&sup2;</span></span>
+              </div>
+              <div class="row">
+                <label for="areaBasis2">Area entered as</label>
+                <span class="field"><select id="areaBasis2">
+                  <option value="epa" selected>EPA (A &times; Cd)</option>
+                  <option value="raw">Raw projected area</option>
+                </select></span>
+              </div>
+              <div class="row" id="cfRow2" style="display:none">
+                <label for="cfAttach2">Force coefficient C<sub>f</sub><small>Required for raw area</small></label>
+                <span class="field"><input type="number" id="cfAttach2" min="0.01" step="0.01" placeholder="required" inputmode="decimal"><span class="unit">&ndash;</span></span>
+              </div>
+              <div class="row">
+                <label for="hAttach2">Mounting height<small>Defaults to pole top</small></label>
+                <span class="field"><input type="number" id="hAttach2" min="1" step="0.5" placeholder="pole top" inputmode="decimal"><span class="unit">ft</span></span>
+              </div>
+              <div class="row">
+                <label for="epaAttach3">Attachment 3 area</label>
+                <span class="field"><input type="number" id="epaAttach3" min="0.01" step="0.1" placeholder="none" inputmode="decimal"><span class="unit">ft&sup2;</span></span>
+              </div>
+              <div class="row">
+                <label for="areaBasis3">Area entered as</label>
+                <span class="field"><select id="areaBasis3">
+                  <option value="epa" selected>EPA (A &times; Cd)</option>
+                  <option value="raw">Raw projected area</option>
+                </select></span>
+              </div>
+              <div class="row" id="cfRow3" style="display:none">
+                <label for="cfAttach3">Force coefficient C<sub>f</sub><small>Required for raw area</small></label>
+                <span class="field"><input type="number" id="cfAttach3" min="0.01" step="0.01" placeholder="required" inputmode="decimal"><span class="unit">&ndash;</span></span>
+              </div>
+              <div class="row">
+                <label for="hAttach3">Mounting height<small>Defaults to pole top</small></label>
+                <span class="field"><input type="number" id="hAttach3" min="1" step="0.5" placeholder="pole top" inputmode="decimal"><span class="unit">ft</span></span>
+              </div>
+            </details>
           </fieldset>
 
           <fieldset>
             <legend>Site wind &mdash; ASCE 7-22</legend>
             <div class="row">
-              <label for="vDesign">Design wind speed V<small>Basic 3-sec gust per hazard maps</small></label>
+              <label for="vDesign">Design wind speed V<small>Basic 3-sec gust per hazard maps (strength level). If the chart is an allowable-stress rating, convert one of the two first</small></label>
               <span class="field"><input type="number" id="vDesign" min="85" max="250" step="1" value="150" list="vList" inputmode="numeric"><span class="unit">mph</span></span>
               <datalist id="vList"><option value="115"><option value="120"><option value="130"><option value="140"><option value="150"><option value="160"><option value="170"><option value="180"></datalist>
             </div>
@@ -265,7 +321,7 @@ footer a{color:var(--brand)}
               <span class="field"><input type="number" id="kzt" min="1" max="3" step="0.01" value="1.00" inputmode="decimal"><span class="unit">&ndash;</span></span>
             </div>
             <div class="row">
-              <label for="epaShaft">Pole shaft EPA<small>Projected area &times; C<sub>d</sub> of bare pole. Captures self&#8209;load growth when V exceeds the rated speed.</small></label>
+              <label for="epaShaft">Pole shaft EPA<small>Projected area &times; C<sub>d</sub> of bare pole. Needed for a pass whenever site wind pressure on the shaft exceeds the rating basis (higher V, Exposure D or K<sub>zt</sub> &gt; 1).</small></label>
               <span class="field"><input type="number" id="epaShaft" min="0" step="0.1" placeholder="optional" inputmode="decimal"><span class="unit">ft&sup2;</span></span>
             </div>
           </details>
@@ -280,6 +336,7 @@ footer a{color:var(--brand)}
 
       <div id="placeholder" class="placeholder">
         Enter the pole&rsquo;s rated EPA, rated wind speed, and the attachment EPA to run the check.
+        <div id="missingList" style="display:none"></div>
       </div>
 
       <div id="output" style="display:none" aria-live="polite">
@@ -328,12 +385,13 @@ footer a{color:var(--brand)}
     <h2>Method &amp; assumptions</h2>
     <p>Manufacturer EPA ratings are taken at their published basis: attachment at the pole top in open terrain (Exposure&nbsp;C). Rated capacity and site demand are converted to base-moment terms with the <em>same</em> pressure formulation, so the comparison stays apples-to-apples:</p>
     <p><code>K<sub>z</sub> = 2.41 (z / z<sub>g</sub>)<sup>2/&alpha;</sup></code> per ASCE 7-22 Table 26.11-1 (z &ge; 15 ft), <code>q<sub>z</sub> = 0.00256 K<sub>z</sub> K<sub>zt</sub> V&sup2;</code> per &sect;26.10.2, gust factor <code>G = 0.85</code> (rigid). The directionality factor K<sub>d</sub> and ground-elevation factor K<sub>e</sub> apply identically to both sides and cancel. With Exposure&nbsp;C and a top-mounted attachment this reduces to the industry-standard scaling <code>EPA<sub>allow</sub> = EPA<sub>rated</sub> &times; (V<sub>rated</sub> / V<sub>design</sub>)&sup2;</code>.</p>
-    <p>When the design speed exceeds the rated speed, the wind load on the bare shaft also grows and consumes capacity beyond simple EPA scaling. Enter the shaft EPA under Advanced to account for it (shaft load resultant approximated at 0.6&times;pole height). Fixture weight is assumed within the manufacturer&rsquo;s limits; poles taller than &asymp;50 ft or unusually slender may be dynamically flexible (G &gt; 0.85) and need a full analysis.</p>
+    <p>When site wind pressure on the bare shaft exceeds the pressure at the rating basis (a design speed above the rated speed, Exposure&nbsp;D, or K<sub>zt</sub> &gt; 1), the shaft&rsquo;s own wind load grows and consumes capacity beyond simple EPA scaling. Enter the shaft EPA under Advanced to account for it (shaft load resultant approximated at 0.6&times;pole height). Without it the safety factor and allowable EPA are upper bounds: the result is reported as <em>Not verified</em> and cannot pass. Fixture weight is assumed within the manufacturer&rsquo;s limits; poles taller than &asymp;50 ft or unusually slender may be dynamically flexible (G &gt; 0.85) and need a full analysis.</p>
+    <p>Demand is the sum of every attachment row, each taken at its own mounting height. An area entered as EPA already contains the drag coefficient and is used as entered. An area entered as raw projected area is multiplied once by the force coefficient C<sub>f</sub> supplied for that row; this tool does not select C<sub>f</sub>. The rated and design wind speeds must be on the same basis (3-second gust, same load level); ratings published on an allowable-stress or fastest-mile basis need conversion by the engineer before use here.</p>
   </section>
 
   <p class="disclaimer"><strong>Disclaimer:</strong> Preliminary screening only &mdash; not a structural design and not for permit submittal. Final design must comply with ASCE 7-22, the governing building code (IBC/FBC), AASHTO LTS where applicable, and manufacturer specifications, and must be sealed by a licensed Professional Engineer. Exposure-B reduction relative to the manufacturer&rsquo;s open-terrain rating basis is subject to acceptance by the authority having jurisdiction.</p>
 
-  <footer>Wind EPA Rating Check v2.0 &middot; <a href="https://windcalculations.com">Oasis Engineering</a> &middot; info@oasisengineering.com</footer>
+  <footer>Wind EPA Rating Check v2.1 &middot; <a href="https://windcalculations.com">Oasis Engineering</a> &middot; info@oasisengineering.com</footer>
 </div>
 
 <script>
@@ -342,7 +400,8 @@ footer a{color:var(--brand)}
 const TERRAIN = { B:{a:7.5, zg:3280}, C:{a:9.8, zg:2460}, D:{a:11.5, zg:1935} }; // Table 26.11-1
 const G = 0.85;            // gust effect factor, rigid (§26.11)
 const RATING_EXPOSURE = "C"; // manufacturer rating basis
-const VERSION = "2.0";
+const VERSION = "2.1";       // 2.1 = Review 14 corrections (R14-1, R14-3, R14-5, R14-m1)
+const MAX_ATTACH = 3;        // attachment rows on the worksheet
 
 function kz(z, exp){       // §26.10.1: Kz = 2.41(z/zg)^(2/α), z floored at 15 ft
   const t = TERRAIN[exp];
@@ -351,6 +410,13 @@ function kz(z, exp){       // §26.10.1: Kz = 2.41(z/zg)^(2/α), z floored at 15
 const qz = (Kz, Kzt, V) => 0.00256 * Kz * Kzt * V * V; // §26.10.2 (Kd excluded — cancels)
 
 /* ============ Core check ============ */
+/* R14-5: EPA of one attachment row. An EPA (A x Cd) already contains the drag coefficient, so a
+   force coefficient is applied here exactly once and only to an area entered as raw projected
+   area. This is the only place Cf enters the calculation. */
+function attachmentEpa(a){
+  return a.basis === "raw" ? a.area * a.cf : a.area;
+}
+
 function compute(s){
   const zShaft = 0.6 * s.poleH;                 // approx. resultant height of shaft wind load
   // Capacity — manufacturer basis: Exposure C, attachment at pole top, flat terrain
@@ -358,53 +424,109 @@ function compute(s){
   const pCap    = qz(kzCap, 1, s.vRated) * G;                    // psf on rated EPA
   const mRated  = pCap * s.epaRated * s.poleH;                   // lb·ft
   const kzShC   = kz(zShaft, RATING_EXPOSURE);
-  const mShaftR = qz(kzShC, 1, s.vRated) * G * s.epaShaft * zShaft;
+  const qShC    = qz(kzShC, 1, s.vRated);                        // psf on shaft, rating basis
+  const mShaftR = qShC * G * s.epaShaft * zShaft;
   const mStrength = mRated + mShaftR;
-  // Demand — site conditions
-  const kzDem   = kz(s.hAttach, s.exposure);
-  const pDem    = qz(kzDem, s.kzt, s.vDesign) * G;
-  const mDemand = pDem * s.epaAttach * s.hAttach;
+  // Demand — site conditions. R14-3: every attachment on the pole, summed in base-moment terms.
+  // A state without an attachments list is treated as one EPA-basis attachment (v2.0 behaviour).
+  const atts = Array.isArray(s.attachments) && s.attachments.length
+    ? s.attachments
+    : [{ area: s.epaAttach, basis: "epa", cf: 1, h: s.hAttach }];
+  const demand = atts.map(a => {
+    const epa = attachmentEpa(a);
+    const k   = kz(a.h, s.exposure);
+    const p   = qz(k, s.kzt, s.vDesign) * G;                     // psf on this attachment's EPA
+    return { epa, h: a.h, kz: k, p, m: p * epa * a.h, basis: a.basis, area: a.area, cf: a.cf };
+  });
+  const kzDem   = demand[0].kz;
+  const pDem    = demand[0].p;
+  const mDemand = demand.reduce((t, d) => t + d.m, 0);
+  const mOthers = mDemand - demand[0].m;                         // attachments 2..n
   const kzShD   = kz(zShaft, s.exposure);
-  const mShaftD = qz(kzShD, s.kzt, s.vDesign) * G * s.epaShaft * zShaft;
+  const qShD    = qz(kzShD, s.kzt, s.vDesign);                   // psf on shaft, site
+  const mShaftD = qShD * G * s.epaShaft * zShaft;
   const mAvail  = mStrength - mShaftD;
+  // R14-1: the shaft's own wind load grows whenever site pressure on the shaft exceeds the
+  // rating-basis pressure (higher V, Exposure D, Kzt > 1). Without a shaft EPA that growth is
+  // not deducted, so mAvail, sf and epaAllow are upper bounds and must not be reported as a pass.
+  const shaftGrowth = qShD / qShC;
+  const upperBound  = !(s.epaShaft > 0) && shaftGrowth > 1 + 1e-9;
   // Results
   const sf  = mAvail / mDemand;
-  const epaAllow = Math.max(mAvail, 0) / (pDem * s.hAttach);
+  const epaAllow = Math.max(mAvail - mOthers, 0) / (pDem * demand[0].h);   // for attachment 1, others as entered
   return { zShaft, kzCap, pCap, mRated, mShaftR, mStrength,
            kzDem, pDem, mDemand, kzShD, mShaftD, mAvail,
+           demand, mOthers, shaftGrowth, upperBound,
            sf, dcr: 1/sf, epaAllow };
 }
 
 /* ============ Input handling ============ */
 const $ = id => document.getElementById(id);
-const inputs = ["poleHeight","epaRated","vRated","epaAttach","hAttach","vDesign","kzt","epaShaft"];
+const rowIds = n => { const x = n === 1 ? "" : String(n);          // row 1 keeps the v2.0 ids
+  return { area: "epaAttach"+x, basis: "areaBasis"+x, cf: "cfAttach"+x, h: "hAttach"+x, cfRow: "cfRow"+x }; };
+const ROWS = Array.from({length: MAX_ATTACH}, (_, i) => rowIds(i + 1));
+const inputs = ["poleHeight","epaRated","vRated","vDesign","kzt","epaShaft"]
+  .concat(...ROWS.map(r => [r.area, r.cf, r.h]));
+const basisSelects = ROWS.map(r => r.basis);
 let hAttachDirty = false;
 let lastState = null, lastResult = null;
 
 function readState(){
   const num = (id, fallback=NaN) => { const v = parseFloat($(id).value); return isNaN(v)?fallback:v; };
   const poleH = num("poleHeight");
-  let hAttach = num("hAttach");
-  if (isNaN(hAttach)) hAttach = poleH;
+  // R14-3 / R14-5: one entry per filled row. Row 1 is always part of the check.
+  const attachments = [];
+  ROWS.forEach((r, i) => {
+    if (i > 0 && $(r.area).value === "") return;                 // optional row left empty
+    const basis = $(r.basis).value === "raw" ? "raw" : "epa";
+    let h = num(r.h);
+    if (isNaN(h)) h = poleH;                                     // blank height = pole top
+    attachments.push({ row: i + 1, area: num(r.area), basis, cf: basis === "raw" ? num(r.cf) : 1, h });
+  });
   return {
-    poleH, hAttach,
+    poleH, hAttach: attachments[0].h,
     poleType: $("poleType").value,
     epaRated: num("epaRated"), vRated: num("vRated"),
-    epaAttach: num("epaAttach"),
+    epaAttach: attachmentEpa(attachments[0]),                    // EPA used for attachment 1
+    attachments,
     vDesign: num("vDesign"), exposure: $("exposure").value,
-    kzt: num("kzt",1) || 1, epaShaft: Math.max(num("epaShaft",0)||0, 0)
+    // R14-m1: blank = default; a typed value is validated, never silently replaced.
+    kzt: num("kzt",1), epaShaft: num("epaShaft",0)
   };
 }
 function validate(s){
+  // R14-m1: enforce the limits each input already declares in its min / max attributes.
+  const within = (id, v) => {
+    const lo = parseFloat($(id).getAttribute("min")), hi = parseFloat($(id).getAttribute("max"));
+    return isFinite(v) && !(v < lo) && !(v > hi);
+  };
   const bad = [];
-  if (!(s.poleH > 0)) bad.push("poleHeight");
-  if (!(s.epaRated > 0)) bad.push("epaRated");
-  if (!(s.vRated >= 60)) bad.push("vRated");
-  if (!(s.epaAttach > 0)) bad.push("epaAttach");
-  if (!(s.vDesign >= 60)) bad.push("vDesign");
-  if (!(s.hAttach > 0)) bad.push("hAttach");
-  inputs.forEach(id => $(id).classList.toggle("bad", bad.includes(id) && $(id).value !== ""));
+  if (!within("poleHeight", s.poleH)) bad.push("poleHeight");
+  if (!within("epaRated", s.epaRated)) bad.push("epaRated");
+  if (!within("vRated", s.vRated)) bad.push("vRated");
+  if (!within("vDesign", s.vDesign)) bad.push("vDesign");
+  if (!within("kzt", s.kzt)) bad.push("kzt");
+  if (!within("epaShaft", s.epaShaft)) bad.push("epaShaft");
+  s.attachments.forEach(a => {
+    const r = ROWS[a.row - 1];
+    if (!within(r.area, a.area)) bad.push(r.area);
+    if (!within(r.h, a.h)) bad.push(r.h);
+    if (a.basis === "raw" && !within(r.cf, a.cf)) bad.push(r.cf); // raw area without Cf gives no result
+  });
+  // A blank Cf on a raw-area row is marked too: the area is there, so the row looks complete.
+  const isCf = id => ROWS.some(r => r.cf === id);
+  inputs.forEach(id => $(id).classList.toggle("bad", bad.includes(id) && ($(id).value !== "" || isCf(id))));
+  const list = $("missingList");
+  list.style.display = bad.length ? "block" : "none";
+  list.textContent = bad.length ? "No result yet. Missing or out of range: " + bad.map(fieldName).join(", ") + "." : "";
   return bad.length === 0;
+}
+const FIELD_NAMES = { poleHeight:"pole height", epaRated:"rated EPA", vRated:"rated wind speed", vDesign:"design wind speed",
+  kzt:"topographic factor Kzt", epaShaft:"pole shaft EPA" };
+function fieldName(id){
+  if (FIELD_NAMES[id]) return FIELD_NAMES[id];
+  const i = ROWS.findIndex(r => [r.area, r.cf, r.h].includes(id)), r = ROWS[i];
+  return `attachment ${i+1} ` + (id === r.area ? "area" : id === r.cf ? "Cf" : "height");
 }
 
 /* ============ Rendering ============ */
@@ -413,23 +535,29 @@ const fmt = (n,d=2) => n.toLocaleString("en-US",{minimumFractionDigits:d,maximum
 function statusOf(r){
   if (r.mAvail <= 0) return { cls:"fail", title:"Fail", sub:"Shaft self-load exceeds rated capacity at the design speed",
     rec:"The pole's own wind load at the design speed consumes its full rated capacity — no allowance remains for any attachment. A stronger pole or lower design demand is required." };
+  if (!(r.sf >= 1.0)) return { cls:"fail", title:"Fail", sub:"Demand exceeds rated capacity",
+    rec:"Attachment demand exceeds the pole's rated capacity at the design wind speed. Reduce attachment EPA, lower the mounting height, or specify a higher-rated pole." };
+  // R14-1: an upper-bound capacity can show a failure (above) but can never support a pass.
+  if (r.upperBound) return { cls:"warn", title:"Not verified", sub:"Upper bound only — pole shaft EPA required",
+    rec:"Site wind pressure on the pole shaft exceeds the pressure at the rating basis and no shaft EPA was entered. The pole's own wind load therefore uses more capacity than this result shows: the safety factor and allowable EPA are upper bounds and cannot support a pass. Enter the shaft EPA under Advanced, or use a manufacturer rating published at or above the site design conditions." };
   if (r.sf >= 1.5) return { cls:"pass", title:"Pass", sub:"Adequate margin for preliminary screening",
     rec:"Attachment demand is within the pole's rated capacity with margin. Confirm fixture weight and connection hardware against manufacturer limits before finalizing." };
-  if (r.sf >= 1.0) return { cls:"warn", title:"Marginal", sub:"Capacity exceeds demand, but margin is thin",
+  return { cls:"warn", title:"Marginal", sub:"Capacity exceeds demand, but margin is thin",
     rec:"The check passes on a consistent basis (SF ≥ 1.0) but with limited reserve. Consider a lower mounting height, smaller attachment, or have the configuration verified before relying on it." };
-  return { cls:"fail", title:"Fail", sub:"Demand exceeds rated capacity",
-    rec:"Attachment demand exceeds the pole's rated capacity at the design wind speed. Reduce attachment EPA, lower the mounting height, or specify a higher-rated pole." };
 }
 
 function collectWarnings(s, r){
   const w = [];
-  if (s.hAttach > s.poleH) w.push("Mounting height exceeds the pole height — verify input (bracket arms excepted).");
-  if (s.vDesign > s.vRated && s.epaShaft === 0)
-    w.push("Design speed exceeds the rated speed and no shaft EPA was entered. Growth in the pole's self wind load is not captured, so this result is an upper bound — enter the shaft EPA under Advanced for a refined check.");
+  const atts = s.attachments || [{ row:1, area:s.epaAttach, basis:"epa", cf:1, h:s.hAttach }];
+  if (atts.some(a => a.h > s.poleH)) w.push("Mounting height exceeds the pole height — verify input (bracket arms excepted).");
+  if (r.upperBound)
+    w.push(`Site wind pressure on the pole shaft is ${fmt(r.shaftGrowth,2)}× the rating-basis pressure and no shaft EPA was entered. Growth in the pole's self wind load is not captured, so the safety factor and allowable EPA are upper bounds — the check cannot pass until the shaft EPA is entered under Advanced.`);
   if (s.exposure === "B")
     w.push("Exposure B credit is taken relative to the manufacturer's open-terrain rating basis. Confirm the AHJ accepts site-exposure reduction, and that Exposure B terrain extends the required upwind distance.");
-  if (s.hAttach < 15) w.push("Mounting height below 15 ft — K\u200Bz floored at the 15 ft code minimum.");
+  if (atts.some(a => a.h < 15)) w.push("Mounting height below 15 ft — K\u200Bz floored at the 15 ft code minimum.");
   if (s.kzt > 1) w.push(`Topographic factor K\u200Bzt = ${fmt(s.kzt,2)} applied to site demand only.`);
+  atts.filter(a => a.basis === "raw").forEach(a =>
+    w.push(`Attachment ${a.row} was entered as raw projected area: EPA taken as ${fmt(a.area)} ft² × Cf ${fmt(a.cf)} = ${fmt(a.area*a.cf)} ft². Confirm Cf for the attachment's shape from the governing standard. Never apply Cf to a manufacturer EPA value.`));
   return w;
 }
 
@@ -447,12 +575,15 @@ function render(){
   $("statusSub").textContent = st.sub;
   $("recommend").textContent = st.rec;
 
-  $("epaAllow").innerHTML = fmt(r.epaAllow) + ' <small>ft&sup2; @ ' + s.vDesign + ' mph</small>';
-  $("sfVal").textContent = r.mAvail <= 0 ? "0.00" : fmt(r.sf);
-  $("dcrVal").innerHTML  = (r.mAvail <= 0 ? "&gt;999" : fmt(r.dcr*100,0)) + ' <small>%</small>';
+  // R14-1: wherever an upper-bound number is shown it is marked as a bound.
+  const le = r.upperBound ? "\u2264 " : "", ge = r.upperBound ? "\u2265 " : "";
+  $("epaAllow").innerHTML = le + fmt(r.epaAllow) + ' <small>ft&sup2; @ ' + s.vDesign + ' mph</small>';
+  $("sfVal").textContent = r.mAvail <= 0 ? "0.00" : le + fmt(r.sf);
+  $("dcrVal").innerHTML  = (r.mAvail <= 0 ? "&gt;999" : ge + fmt(r.dcr*100,0)) + ' <small>%</small>';
 
   const sfClamped = Math.max(0, Math.min(r.mAvail<=0?0:r.sf, 3));
   $("needle").setAttribute("transform", `translate(${(sfClamped/3)*300},14)`);
+  $("needle").setAttribute("opacity", r.upperBound ? "0.3" : "1");
 
   const warns = collectWarnings(s,r);
   const wEl = $("warnings");
@@ -463,20 +594,24 @@ function render(){
     <tr><td>Shaft EPA &times; resultant @ ${fmt(r.zShaft,1)} ft</td><td>${fmt(s.epaShaft)} ft&sup2;</td></tr>
     <tr><td>Shaft moment @ rated speed</td><td>${fmt(r.mShaftR,0)} lb&middot;ft</td></tr>
     <tr><td>Shaft moment @ design speed</td><td>${fmt(r.mShaftD,0)} lb&middot;ft</td></tr>` : "";
+  // R14-3 / R14-5: one line per attachment whenever there is more than one row or a raw-area row.
+  const attRows = (r.demand.length > 1 || r.demand.some(d => d.basis === "raw")) ? r.demand.map((d,i) => `
+    <tr><td>Attachment ${i+1}: ${d.basis === "raw" ? fmt(d.area)+" ft&sup2; raw &times; C<sub>f</sub> "+fmt(d.cf)+" = " : ""}EPA ${fmt(d.epa)} ft&sup2; @ ${fmt(d.h,1)} ft</td><td>${fmt(d.m,0)} lb&middot;ft</td></tr>`).join("") : "";
   $("bdTable").innerHTML = `
     <tr class="section"><td colspan="2">Capacity — rating basis (Exp ${RATING_EXPOSURE}, top mount)</td></tr>
     <tr><td>K<sub>z</sub> @ pole top ${fmt(s.poleH,1)} ft</td><td>${fmt(r.kzCap,3)}</td></tr>
     <tr><td>Pressure on rated EPA (q&middot;G)</td><td>${fmt(r.pCap)} psf</td></tr>
     <tr><td>Rated moment (EPA &times; p &times; h)</td><td>${fmt(r.mRated,0)} lb&middot;ft</td></tr>
     ${shaftRows}
-    <tr><td><b>Capacity available for attachment</b></td><td><b>${fmt(r.mAvail,0)} lb&middot;ft</b></td></tr>
+    <tr><td><b>Capacity available for attachment${r.upperBound ? " (upper bound)" : ""}</b></td><td><b>${le}${fmt(r.mAvail,0)} lb&middot;ft</b></td></tr>
     <tr class="section"><td colspan="2">Demand — site (Exp ${s.exposure}${s.kzt>1?", K<sub>zt</sub>="+fmt(s.kzt,2):""})</td></tr>
     <tr><td>K<sub>z</sub> @ mount ${fmt(s.hAttach,1)} ft</td><td>${fmt(r.kzDem,3)}</td></tr>
     <tr><td>Pressure on attachment (q&middot;G)</td><td>${fmt(r.pDem)} psf</td></tr>
-    <tr><td><b>Demand moment (EPA &times; p &times; h)</b></td><td><b>${fmt(r.mDemand,0)} lb&middot;ft</b></td></tr>
-    <tr class="section"><td colspan="2">Check</td></tr>
-    <tr><td>Safety factor (capacity / demand)</td><td>${fmt(r.sf)}</td></tr>
-    <tr><td>Allowable attachment EPA @ ${s.vDesign} mph</td><td>${fmt(r.epaAllow)} ft&sup2;</td></tr>`;
+    ${attRows}
+    <tr><td><b>Demand moment (&Sigma; EPA &times; p &times; h)</b></td><td><b>${fmt(r.mDemand,0)} lb&middot;ft</b></td></tr>
+    <tr class="section"><td colspan="2">Check${r.upperBound ? " — upper bound, shaft EPA not entered" : ""}</td></tr>
+    <tr><td>Safety factor (capacity / demand)</td><td>${le}${fmt(r.sf)}</td></tr>
+    <tr><td>Allowable EPA, attachment 1 @ ${s.vDesign} mph</td><td>${le}${fmt(r.epaAllow)} ft&sup2;</td></tr>`;
 
   $("resultStamp").textContent = "calc " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 }
@@ -486,7 +621,12 @@ $("hAttach").addEventListener("input", () => { hAttachDirty = $("hAttach").value
 $("poleHeight").addEventListener("input", () => {
   if (!hAttachDirty) $("hAttach").value = $("poleHeight").value;
 });
-inputs.concat(["poleType","exposure"]).forEach(id => $(id).addEventListener("input", render));
+/* R14-5: the Cf field is shown only for a row entered as raw projected area */
+function syncCfRows(){
+  ROWS.forEach(r => { $(r.cfRow).style.display = $(r.basis).value === "raw" ? "" : "none"; });
+}
+basisSelects.forEach(id => $(id).addEventListener("input", syncCfRows));
+inputs.concat(["poleType","exposure"], basisSelects).forEach(id => $(id).addEventListener("input", render));
 
 /* ============ PDF export (vector, jsPDF + AutoTable) ============ */
 $("pdfBtn").addEventListener("click", () => {
@@ -509,22 +649,33 @@ $("pdfBtn").addEventListener("click", () => {
   // Status
   const col = st.cls==="pass" ? [23,114,69] : st.cls==="warn" ? [138,93,0] : [179,38,30];
   doc.setTextColor(...col).setFont("helvetica","bold").setFontSize(13);
-  doc.text(`RESULT: ${st.title.toUpperCase()}  —  SF = ${r.mAvail<=0?"0.00":fmt(r.sf)}   ·   Allowable EPA = ${fmt(r.epaAllow)} ft² @ ${s.vDesign} mph`, M, 92);
+  // R14-1: upper-bound numbers are written as bounds (ASCII "<=" because the PDF base font has no U+2264).
+  const eq = r.upperBound ? "<=" : "=", le = r.upperBound ? "<= " : "", ge = r.upperBound ? ">= " : "";
+  doc.text(`RESULT: ${st.title.toUpperCase()}  —  SF ${eq} ${r.mAvail<=0?"0.00":fmt(r.sf)}   ·   Allowable EPA ${eq} ${fmt(r.epaAllow)} ft² @ ${s.vDesign} mph`, M, 92);
   doc.setTextColor(60).setFont("helvetica","normal").setFontSize(9.5);
-  doc.text(doc.splitTextToSize(st.rec, W - 2*M), M, 108);
+  const recLines = doc.splitTextToSize(st.rec, W - 2*M);
+  doc.text(recLines, M, 108);
 
   const tStyle = { fontSize:9, cellPadding:4, lineColor:[200,209,205], lineWidth:0.5 };
   const hStyle = { fillColor:[7,62,66], textColor:255, fontStyle:"bold", fontSize:8.5 };
 
   doc.autoTable({
-    startY: 132, margin:{left:M,right:M}, styles:tStyle, headStyles:hStyle,
+    startY: Math.max(132, 108 + recLines.length*11 + 6), margin:{left:M,right:M}, styles:tStyle, headStyles:hStyle,
     head: [["Input","Value","Input","Value"]],
     body: [
-      ["Pole height", fmt(s.poleH,1)+" ft", "Attachment EPA", fmt(s.epaAttach)+" ft²"],
-      ["Pole material", s.poleType, "Mounting height", fmt(s.hAttach,1)+" ft"],
+      ["Pole height", fmt(s.poleH,1)+" ft", "Attachments entered", String(r.demand.length)],
+      ["Pole material", s.poleType, "Total attachment EPA", fmt(r.demand.reduce((t,d)=>t+d.epa,0))+" ft²"],
       ["Rated EPA capacity", fmt(s.epaRated)+" ft² @ "+s.vRated+" mph", "Design wind speed", s.vDesign+" mph"],
       ["Shaft EPA (optional)", s.epaShaft>0?fmt(s.epaShaft)+" ft²":"—", "Exposure / Kzt", s.exposure+" / "+fmt(s.kzt,2)]
     ]
+  });
+  // R14-3 / R14-5: every attachment row, with the basis of its area, is part of the record.
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 8, margin:{left:M,right:M}, styles:tStyle, headStyles:hStyle,
+    head: [["Attachment","Area entered","Entered as","EPA used","Mounting height","Moment"]],
+    body: r.demand.map((d,i) => [String(i+1), fmt(d.area)+" ft²",
+      d.basis === "raw" ? "Raw area × Cf "+fmt(d.cf) : "EPA (A × Cd)",
+      fmt(d.epa)+" ft²", fmt(d.h,1)+" ft", fmt(d.m,0)+" lb·ft"])
   });
 
   const body = [
@@ -536,35 +687,46 @@ $("pdfBtn").addEventListener("click", () => {
   if (s.epaShaft>0) body.push(
     ["Shaft moment @ rated / design speed", fmt(r.mShaftR,0)+" / "+fmt(r.mShaftD,0)+" lb·ft"]);
   body.push(
-    [{content:"Capacity available for attachment",styles:{fontStyle:"bold"}},{content:fmt(r.mAvail,0)+" lb·ft",styles:{fontStyle:"bold"}}],
+    [{content:"Capacity available for attachment"+(r.upperBound?" (upper bound)":""),styles:{fontStyle:"bold"}},{content:le+fmt(r.mAvail,0)+" lb·ft",styles:{fontStyle:"bold"}}],
     [{content:"Demand — site conditions (Exposure "+s.exposure+")",colSpan:2,styles:{fontStyle:"bold",fillColor:[237,241,239]}}],
-    ["Kz @ mounting height "+fmt(s.hAttach,1)+" ft", fmt(r.kzDem,3)],
-    ["Pressure on attachment (q·G)", fmt(r.pDem)+" psf"],
-    [{content:"Demand moment",styles:{fontStyle:"bold"}},{content:fmt(r.mDemand,0)+" lb·ft",styles:{fontStyle:"bold"}}],
-    [{content:"Safety factor / DCR",styles:{fontStyle:"bold"}},{content:fmt(r.sf)+"  /  "+fmt(r.dcr*100,0)+"%",styles:{fontStyle:"bold"}}],
-    ["Allowable attachment EPA @ "+s.vDesign+" mph", fmt(r.epaAllow)+" ft²"]
+    ["Kz @ attachment 1 mounting height "+fmt(s.hAttach,1)+" ft", fmt(r.kzDem,3)],
+    ["Pressure on attachment 1 (q·G)", fmt(r.pDem)+" psf"],
+    [{content:"Demand moment (sum of "+r.demand.length+" attachment"+(r.demand.length>1?"s":"")+")",styles:{fontStyle:"bold"}},{content:fmt(r.mDemand,0)+" lb·ft",styles:{fontStyle:"bold"}}],
+    [{content:"Safety factor / DCR"+(r.upperBound?" (upper bound — shaft EPA not entered)":""),styles:{fontStyle:"bold"}},{content:le+fmt(r.sf)+"  /  "+ge+fmt(r.dcr*100,0)+"%",styles:{fontStyle:"bold"}}],
+    ["Allowable EPA, attachment 1 @ "+s.vDesign+" mph", le+fmt(r.epaAllow)+" ft²"]
   );
   doc.autoTable({ startY: doc.lastAutoTable.finalY + 14, margin:{left:M,right:M},
     styles:tStyle, headStyles:hStyle, head:[["Calculation breakdown","Value"]], body });
 
+  // Text blocks move to a new page instead of running over the footer line.
+  const H = doc.internal.pageSize.getHeight(), yMax = H - 44;
   let y = doc.lastAutoTable.finalY + 16;
+  const room = h => { if (y + h > yMax) { doc.addPage(); y = 48; } };
   doc.setFontSize(8.5).setTextColor(60);
   const warns = collectWarnings(s,r);
   if (warns.length){
+    room(24);
     doc.setFont("helvetica","bold").text("Notes:", M, y); y += 11;
     doc.setFont("helvetica","normal");
-    warns.forEach(t => { const L = doc.splitTextToSize("•  "+t, W-2*M); doc.text(L, M, y); y += L.length*10 + 3; });
+    warns.forEach(t => { const L = doc.splitTextToSize("•  "+t, W-2*M); room(L.length*10); doc.text(L, M, y); y += L.length*10 + 3; });
     y += 4;
   }
   const method = "Method: Kz = 2.41(z/zg)^(2/α) per ASCE 7-22 Table 26.11-1 (z ≥ 15 ft); qz = 0.00256·Kz·Kzt·V² per §26.10.2; G = 0.85 (rigid). "
     + "Manufacturer rating basis taken as Exposure C with attachment at pole top; capacity and demand compared in base-moment terms on a consistent formulation. Kd and Ke apply equally to both sides and cancel. "
+    + "Demand is the sum of all attachment rows; EPA values are used as entered and raw projected areas are multiplied once by the Cf entered for that row. "
+    + "Where site pressure on the shaft exceeds the rating-basis pressure and no shaft EPA is entered, results are upper bounds and are reported as Not verified. "
+    + "Rated and design wind speeds are assumed to be on the same basis. "
     + "Fixture weight assumed within manufacturer limits.";
   const dscl = "DISCLAIMER: Preliminary screening only — not a structural design and not for permit submittal. Final design must comply with ASCE 7-22, the governing building code, AASHTO LTS where applicable, and manufacturer specifications, and must be sealed by a licensed Professional Engineer.";
-  doc.text(doc.splitTextToSize(method, W-2*M), M, y); y += doc.splitTextToSize(method, W-2*M).length*10 + 8;
+  const methodLines = doc.splitTextToSize(method, W-2*M);
+  room(methodLines.length*10);
+  doc.text(methodLines, M, y); y += methodLines.length*10 + 8;
   doc.setFont("helvetica","bold");
-  doc.text(doc.splitTextToSize(dscl, W-2*M), M, y);
+  const dsclLines = doc.splitTextToSize(dscl, W-2*M);
+  room(dsclLines.length*10);
+  doc.text(dsclLines, M, y);
   doc.setFont("helvetica","normal").setTextColor(120).setFontSize(8);
-  doc.text("Wind EPA Rating Check v"+VERSION+"  ·  Oasis Engineering  ·  info@oasisengineering.com", M, doc.internal.pageSize.getHeight()-30);
+  doc.text("Wind EPA Rating Check v"+VERSION+"  ·  Oasis Engineering  ·  info@oasisengineering.com", M, H - 30);
 
   doc.save("Wind_EPA_Check_"+new Date().toISOString().slice(0,10)+".pdf");
 });
@@ -572,6 +734,7 @@ $("pdfBtn").addEventListener("click", () => {
 /* ============ Init ============ */
 $("todayStamp").textContent = new Date().toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"});
 $("hAttach").value = $("poleHeight").value;
+syncCfRows();
 render();
 </script>
 </body>
