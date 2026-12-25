@@ -276,3 +276,30 @@ test("R14-m1: a design speed below the field's declared minimum, or a negative s
   assert.equal(shown(open({ ...base, vDesign: 120, epaShaft: -3 })).visible, false, "negative shaft EPA was silently treated as none");
   assert.equal(shown(open({ ...base, vDesign: 85 })).visible, true);
 });
+
+test("R14-m1: a blank result says which entries are missing, and a raw area marks its blank Cf", () => {
+  const list = (page) => { assert.ok(page.has("missingList"), "the page never says why there is no result"); return page.text("missingList"); };
+  assert.match(list(open({ ...POLE, epaRated: "", epaAttach: 4, vDesign: 70 })), /rated EPA, design wind speed\.$/);
+  const noCf = open({ ...POLE, epaAttach: 6.5, vDesign: 120, areaBasis: "raw" });
+  assert.match(list(noCf), /attachment 1 Cf\.$/);
+  assert.equal(noCf.el("cfAttach").classList.contains("bad"), true);
+  assert.equal(list(open({ ...POLE, epaAttach: 4, vDesign: 120 })), "");
+});
+
+/* =====================================================================================
+ * PDF layout: no text under a table, nothing past the footer line
+ * ===================================================================================== */
+test("PDF: the recommendation clears the input table and long notes move to a second page", () => {
+  const page = open({ ...POLE, epaAttach: 1, vDesign: 180, exposure: "B", kzt: 1.4, hAttach: 12, areaBasis: "raw", cfAttach: 1.2,
+    epaAttach2: 0.5, hAttach2: 14, areaBasis2: "raw", cfAttach2: 1.2 });
+  assert.equal(shown(page).title, "Not verified");
+  page.fire("pdfBtn", "click");
+  const pdf = page.record.pdf;
+  const rec = pdf.find((c) => c.text && /^Site wind pressure on the pole shaft exceeds/.test(c.text));
+  const table = pdf.find((c) => c.table);
+  assert.ok(rec.bottom + 4 <= table.startY, `recommendation ends at ${rec.bottom.toFixed(0)} pt, table starts at ${table.startY} pt`);
+  const footer = pdf.find((c) => c.text && /^Wind EPA Rating Check v/.test(c.text));
+  pdf.filter((c) => c.text && c !== footer).forEach((c) =>
+    assert.ok(c.bottom < footer.y - 6, `"${c.text.slice(0, 40)}" ends at ${c.bottom.toFixed(0)} pt, footer is at ${footer.y} pt`));
+  assert.ok(pdf.some((c) => c.text && /^DISCLAIMER/.test(c.text)));
+});

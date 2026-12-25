@@ -223,7 +223,7 @@ footer a{color:var(--brand)}
               <span class="field"><input type="number" id="epaRated" min="0.01" step="0.1" placeholder="e.g. 7.0" inputmode="decimal" required><span class="unit">ft&sup2;</span></span>
             </div>
             <div class="row">
-              <label for="vRated">Rated wind speed<small>Speed the EPA chart is published at</small></label>
+              <label for="vRated">Rated wind speed<small>Speed the EPA chart is published at, on the same basis as V below</small></label>
               <span class="field"><input type="number" id="vRated" min="60" max="250" step="1" placeholder="e.g. 110" inputmode="numeric" required><span class="unit">mph</span></span>
             </div>
           </fieldset>
@@ -299,7 +299,7 @@ footer a{color:var(--brand)}
           <fieldset>
             <legend>Site wind &mdash; ASCE 7-22</legend>
             <div class="row">
-              <label for="vDesign">Design wind speed V<small>Basic 3-sec gust per hazard maps</small></label>
+              <label for="vDesign">Design wind speed V<small>Basic 3-sec gust per hazard maps (strength level). If the chart is an allowable-stress rating, convert one of the two first</small></label>
               <span class="field"><input type="number" id="vDesign" min="85" max="250" step="1" value="150" list="vList" inputmode="numeric"><span class="unit">mph</span></span>
               <datalist id="vList"><option value="115"><option value="120"><option value="130"><option value="140"><option value="150"><option value="160"><option value="170"><option value="180"></datalist>
             </div>
@@ -336,6 +336,7 @@ footer a{color:var(--brand)}
 
       <div id="placeholder" class="placeholder">
         Enter the pole&rsquo;s rated EPA, rated wind speed, and the attachment EPA to run the check.
+        <div id="missingList" style="display:none"></div>
       </div>
 
       <div id="output" style="display:none" aria-live="polite">
@@ -512,8 +513,20 @@ function validate(s){
     if (!within(r.h, a.h)) bad.push(r.h);
     if (a.basis === "raw" && !within(r.cf, a.cf)) bad.push(r.cf); // raw area without Cf gives no result
   });
-  inputs.forEach(id => $(id).classList.toggle("bad", bad.includes(id) && $(id).value !== ""));
+  // A blank Cf on a raw-area row is marked too: the area is there, so the row looks complete.
+  const isCf = id => ROWS.some(r => r.cf === id);
+  inputs.forEach(id => $(id).classList.toggle("bad", bad.includes(id) && ($(id).value !== "" || isCf(id))));
+  const list = $("missingList");
+  list.style.display = bad.length ? "block" : "none";
+  list.textContent = bad.length ? "No result yet. Missing or out of range: " + bad.map(fieldName).join(", ") + "." : "";
   return bad.length === 0;
+}
+const FIELD_NAMES = { poleHeight:"pole height", epaRated:"rated EPA", vRated:"rated wind speed", vDesign:"design wind speed",
+  kzt:"topographic factor Kzt", epaShaft:"pole shaft EPA" };
+function fieldName(id){
+  if (FIELD_NAMES[id]) return FIELD_NAMES[id];
+  const i = ROWS.findIndex(r => [r.area, r.cf, r.h].includes(id)), r = ROWS[i];
+  return `attachment ${i+1} ` + (id === r.area ? "area" : id === r.cf ? "Cf" : "height");
 }
 
 /* ============ Rendering ============ */
@@ -590,7 +603,7 @@ function render(){
     <tr><td>Pressure on rated EPA (q&middot;G)</td><td>${fmt(r.pCap)} psf</td></tr>
     <tr><td>Rated moment (EPA &times; p &times; h)</td><td>${fmt(r.mRated,0)} lb&middot;ft</td></tr>
     ${shaftRows}
-    <tr><td><b>Capacity available for attachment</b></td><td><b>${fmt(r.mAvail,0)} lb&middot;ft</b></td></tr>
+    <tr><td><b>Capacity available for attachment${r.upperBound ? " (upper bound)" : ""}</b></td><td><b>${le}${fmt(r.mAvail,0)} lb&middot;ft</b></td></tr>
     <tr class="section"><td colspan="2">Demand — site (Exp ${s.exposure}${s.kzt>1?", K<sub>zt</sub>="+fmt(s.kzt,2):""})</td></tr>
     <tr><td>K<sub>z</sub> @ mount ${fmt(s.hAttach,1)} ft</td><td>${fmt(r.kzDem,3)}</td></tr>
     <tr><td>Pressure on attachment (q&middot;G)</td><td>${fmt(r.pDem)} psf</td></tr>
@@ -640,13 +653,14 @@ $("pdfBtn").addEventListener("click", () => {
   const eq = r.upperBound ? "<=" : "=", le = r.upperBound ? "<= " : "", ge = r.upperBound ? ">= " : "";
   doc.text(`RESULT: ${st.title.toUpperCase()}  —  SF ${eq} ${r.mAvail<=0?"0.00":fmt(r.sf)}   ·   Allowable EPA ${eq} ${fmt(r.epaAllow)} ft² @ ${s.vDesign} mph`, M, 92);
   doc.setTextColor(60).setFont("helvetica","normal").setFontSize(9.5);
-  doc.text(doc.splitTextToSize(st.rec, W - 2*M), M, 108);
+  const recLines = doc.splitTextToSize(st.rec, W - 2*M);
+  doc.text(recLines, M, 108);
 
   const tStyle = { fontSize:9, cellPadding:4, lineColor:[200,209,205], lineWidth:0.5 };
   const hStyle = { fillColor:[7,62,66], textColor:255, fontStyle:"bold", fontSize:8.5 };
 
   doc.autoTable({
-    startY: 132, margin:{left:M,right:M}, styles:tStyle, headStyles:hStyle,
+    startY: Math.max(132, 108 + recLines.length*11 + 6), margin:{left:M,right:M}, styles:tStyle, headStyles:hStyle,
     head: [["Input","Value","Input","Value"]],
     body: [
       ["Pole height", fmt(s.poleH,1)+" ft", "Attachments entered", String(r.demand.length)],
@@ -673,7 +687,7 @@ $("pdfBtn").addEventListener("click", () => {
   if (s.epaShaft>0) body.push(
     ["Shaft moment @ rated / design speed", fmt(r.mShaftR,0)+" / "+fmt(r.mShaftD,0)+" lb·ft"]);
   body.push(
-    [{content:"Capacity available for attachment",styles:{fontStyle:"bold"}},{content:fmt(r.mAvail,0)+" lb·ft",styles:{fontStyle:"bold"}}],
+    [{content:"Capacity available for attachment"+(r.upperBound?" (upper bound)":""),styles:{fontStyle:"bold"}},{content:le+fmt(r.mAvail,0)+" lb·ft",styles:{fontStyle:"bold"}}],
     [{content:"Demand — site conditions (Exposure "+s.exposure+")",colSpan:2,styles:{fontStyle:"bold",fillColor:[237,241,239]}}],
     ["Kz @ attachment 1 mounting height "+fmt(s.hAttach,1)+" ft", fmt(r.kzDem,3)],
     ["Pressure on attachment 1 (q·G)", fmt(r.pDem)+" psf"],
@@ -684,13 +698,17 @@ $("pdfBtn").addEventListener("click", () => {
   doc.autoTable({ startY: doc.lastAutoTable.finalY + 14, margin:{left:M,right:M},
     styles:tStyle, headStyles:hStyle, head:[["Calculation breakdown","Value"]], body });
 
+  // Text blocks move to a new page instead of running over the footer line.
+  const H = doc.internal.pageSize.getHeight(), yMax = H - 44;
   let y = doc.lastAutoTable.finalY + 16;
+  const room = h => { if (y + h > yMax) { doc.addPage(); y = 48; } };
   doc.setFontSize(8.5).setTextColor(60);
   const warns = collectWarnings(s,r);
   if (warns.length){
+    room(24);
     doc.setFont("helvetica","bold").text("Notes:", M, y); y += 11;
     doc.setFont("helvetica","normal");
-    warns.forEach(t => { const L = doc.splitTextToSize("•  "+t, W-2*M); doc.text(L, M, y); y += L.length*10 + 3; });
+    warns.forEach(t => { const L = doc.splitTextToSize("•  "+t, W-2*M); room(L.length*10); doc.text(L, M, y); y += L.length*10 + 3; });
     y += 4;
   }
   const method = "Method: Kz = 2.41(z/zg)^(2/α) per ASCE 7-22 Table 26.11-1 (z ≥ 15 ft); qz = 0.00256·Kz·Kzt·V² per §26.10.2; G = 0.85 (rigid). "
@@ -700,11 +718,15 @@ $("pdfBtn").addEventListener("click", () => {
     + "Rated and design wind speeds are assumed to be on the same basis. "
     + "Fixture weight assumed within manufacturer limits.";
   const dscl = "DISCLAIMER: Preliminary screening only — not a structural design and not for permit submittal. Final design must comply with ASCE 7-22, the governing building code, AASHTO LTS where applicable, and manufacturer specifications, and must be sealed by a licensed Professional Engineer.";
-  doc.text(doc.splitTextToSize(method, W-2*M), M, y); y += doc.splitTextToSize(method, W-2*M).length*10 + 8;
+  const methodLines = doc.splitTextToSize(method, W-2*M);
+  room(methodLines.length*10);
+  doc.text(methodLines, M, y); y += methodLines.length*10 + 8;
   doc.setFont("helvetica","bold");
-  doc.text(doc.splitTextToSize(dscl, W-2*M), M, y);
+  const dsclLines = doc.splitTextToSize(dscl, W-2*M);
+  room(dsclLines.length*10);
+  doc.text(dsclLines, M, y);
   doc.setFont("helvetica","normal").setTextColor(120).setFontSize(8);
-  doc.text("Wind EPA Rating Check v"+VERSION+"  ·  Oasis Engineering  ·  info@oasisengineering.com", M, doc.internal.pageSize.getHeight()-30);
+  doc.text("Wind EPA Rating Check v"+VERSION+"  ·  Oasis Engineering  ·  info@oasisengineering.com", M, H - 30);
 
   doc.save("Wind_EPA_Check_"+new Date().toISOString().slice(0,10)+".pdf");
 });

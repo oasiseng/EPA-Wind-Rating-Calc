@@ -159,13 +159,28 @@ function loadPage(htmlPath, opts) {
     const self = this;
     this.internal = { pageSize: { getWidth: () => 612, getHeight: () => 792 } };
     this.lastAutoTable = { finalY: 200 };
-    ["setFillColor", "rect", "setTextColor", "setFont", "setFontSize"].forEach((k) => { self[k] = () => self; });
-    this.text = (t) => { record.pdf.push({ text: Array.isArray(t) ? t.join(" ") : String(t) }); return self; };
-    this.splitTextToSize = (t) => [String(t)];
+    let size = 10, page = 1;
+    ["setFillColor", "rect", "setTextColor", "setFont"].forEach((k) => { self[k] = () => self; });
+    this.setFontSize = (n) => { size = n; return self; };
+    this.addPage = () => { page += 1; return self; };
+    this.text = (t, x, y) => {
+      const n = Array.isArray(t) ? t.length : 1;
+      record.pdf.push({ text: Array.isArray(t) ? t.join(" ") : String(t), page, y, bottom: y + (n - 1) * size * 1.15 });
+      return self;
+    };
+    // Word wrap at an average Helvetica character width of half the font size: close enough to place blocks.
+    this.splitTextToSize = (t, width) => {
+      const max = Math.floor(width / (size * 0.5)), lines = [];
+      let line = "";
+      String(t).split(" ").forEach((w) => {
+        if (line && (line + " " + w).length > max) { lines.push(line); line = w; } else line = line ? line + " " + w : w;
+      });
+      return lines.concat(line);
+    };
     this.autoTable = (o) => {
       const flat = (row) => row.map((c) => (c && typeof c === "object" ? String(c.content) : String(c)));
-      record.pdf.push({ table: { head: (o.head || []).map(flat), body: (o.body || []).map(flat) } });
-      self.lastAutoTable = { finalY: self.lastAutoTable.finalY + 100 };
+      record.pdf.push({ table: { head: (o.head || []).map(flat), body: (o.body || []).map(flat) }, page, startY: o.startY });
+      self.lastAutoTable = { finalY: o.startY + ((o.head || []).length + (o.body || []).length) * 19 };
     };
     this.save = (name) => { record.pdf.push({ save: String(name) }); };
   }
